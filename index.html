@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Input Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+        }
+        .form-box {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+        h2 {
+            text-align: center;
+            color: #008CBA;
+            margin-bottom: 25px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .form-group input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .hint {
+            font-size: 11px;
+            color: #666;
+            margin-top: 3px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #008CBA;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #007399;
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-box">
+    <h2>Form Data Pengunjung</h2>
+    
+    <div class="form-group">
+        <label for="inputNama">Nama Lengkap:</label>
+        <input type="text" id="inputNama" placeholder="Hanya huruf (Contoh: Budi)" required>
+        <span class="hint">*Tidak boleh mengandung angka/simbol</span>
+    </div>
+    
+    <div class="form-group">
+        <label for="inputTanggal">Tanggal:</label>
+        <input type="date" id="inputTanggal" required>
+    </div>
+    
+    <div class="form-group">
+        <label for="inputTemperatur">Temperatur (°C):</label>
+        <input type="number" id="inputTemperatur" placeholder="Maksimal 50" max="50" step="0.1" required>
+        <span class="hint">*Maksimal temperatur adalah 50°C</span>
+    </div>
+    
+    <div class="form-group">
+        <label for="inputTempat">Tempat / Lokasi:</label>
+        <input type="text" id="inputTempat" placeholder="Contoh: Ruang 15, Gedung B" required>
+        <span class="hint">*Boleh huruf & angka, tapi angka di dalamnya maksimal 30</span>
+    </div>
+
+    <button onclick="kirimData()">Kirim Data</button>
+</div>
+
+<script>
+    // Otomatis isi tanggal hari ini saat halaman dibuka
+    window.onload = function() {
+        document.getElementById('inputTanggal').value = new Date().toISOString().split('T')[0];
+    };
+
+    function kirimData() {
+        const nama = document.getElementById('inputNama').value.trim();
+        const tanggal = document.getElementById('inputTanggal').value;
+        const temperatur = parseFloat(document.getElementById('inputTemperatur').value);
+        const tempat = document.getElementById('inputTempat').value.trim();
+
+        // 1. Validasi Kolom Kosong
+        if (!nama || !tanggal || isNaN(temperatur) || !tempat) {
+            alert("Mohon lengkapi semua kolom!");
+            return;
+        }
+
+        // 2. Validasi Nama (Hanya Huruf dan Spasi)
+        const regexHuruf = /^[a-zA-Z\s]+$/;
+        if (!regexHuruf.test(nama)) {
+            alert("Nama hanya boleh diisi dengan HURUF!");
+            return;
+        }
+
+        // 3. Validasi Temperatur Max 50
+        if (temperatur > 50) {
+            alert("Temperatur tidak boleh lebih dari 50°C!");
+            return;
+        }
+
+        // 4. Validasi Angka pada Kolom Tempat (Maksimal 30)
+        // Mencari semua angka yang ada di dalam teks input tempat
+        const semuaAngka = tempat.match(/\d+/g); 
+        
+        if (semuaAngka) {
+            for (let i = 0; i < semuaAngka.length; i++) {
+                const angka = parseInt(semuaAngka[i]);
+                if (angka > 30) {
+                    alert(`Gagal mengirim! Angka "${angka}" pada kolom Tempat melebihi batas maksimal (Max 30).`);
+                    return; // Menghentikan proses kirim data
+                }
+            }
+        }
+
+        // Format tanggal Indonesia
+        const opsiTanggal = { year: 'numeric', month: 'long', day: 'numeric' };
+        const tanggalDiformat = new Date(tanggal).toLocaleDateString('id-ID', opsiTanggal);
+
+        // 5. Simpan Data ke LocalStorage browser
+        let dataLama = JSON.parse(localStorage.getItem('dataTemperatur')) || [];
+        
+        const dataBaru = {
+            nama: nama,
+            tanggal: tanggalDiformat,
+            temperatur: temperatur + "°C",
+            tempat: tempat // Menyimpan teks kombinasi huruf & angka apa adanya
+        };
+
+        dataLama.push(dataBaru);
+        localStorage.setItem('dataTemperatur', JSON.stringify(dataLama));
+
+        alert("Data berhasil dikirim!");
+        
+        // Reset form input (kecuali tanggal)
+        document.getElementById('inputNama').value = '';
+        document.getElementById('inputTemperatur').value = '';
+        document.getElementById('inputTempat').value = '';
+    }
+</script>
+
+</body>
+</html>

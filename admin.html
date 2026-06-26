@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Statistik Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+        h2 {
+            text-align: center;
+            color: #4CAF50;
+        }
+        
+        /* Style Box Kartu Statistik */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 4px solid #4CAF50;
+        }
+        .stat-card h3 {
+            margin: 0;
+            font-size: 14px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .stat-card p {
+            margin: 10px 0 0 0;
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Style Filter */
+        .filter-box {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .filter-group label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .filter-group select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            min-width: 150px;
+        }
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-clear { background-color: #f44336; color: white; margin-left: auto; }
+        
+        /* Style Tabel */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .text-center { text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Dashboard Rekapitulasi & Statistik</h2>
+    
+    <div class="stats-grid">
+        <div class="stat-card" style="border-top-color: #2196F3;">
+            <h3>Total Semua Pengisi</h3>
+            <p id="statTotal">0</p>
+        </div>
+        <div class="stat-card" style="border-top-color: #ff9800;">
+            <h3>Filter Terpilih</h3>
+            <p id="statFilter">0</p>
+        </div>
+    </div>
+
+    <div class="filter-box">
+        <div class="filter-group">
+            <label for="filterTahun">Tahun:</label>
+            <select id="filterTahun" onchange="muatData()">
+                <option value="semua">-- Semua Tahun --</option>
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filterBulan">Bulan:</label>
+            <select id="filterBulan" onchange="muatData()">
+                <option value="semua">-- Semua Bulan --</option>
+                <option value="0">Januari</option>
+                <option value="1">Februari</option>
+                <option value="2">Maret</option>
+                <option value="3">April</option>
+                <option value="4">Mei</option>
+                <option value="5">Juni</option>
+                <option value="6">Juli</option>
+                <option value="7">Agustus</option>
+                <option value="8">September</option>
+                <option value="9">Oktobor</option>
+                <option value="10">November</option>
+                <option value="11">Desember</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filterMinggu">Minggu ke- (Dalam Bulan):</label>
+            <select id="filterMinggu" onchange="muatData()">
+                <option value="semua">-- Semua Minggu --</option>
+                <option value="1">Minggu 1</option>
+                <option value="2">Minggu 2</option>
+                <option value="3">Minggu 3</option>
+                <option value="4">Minggu 4</option>
+                <option value="5">Minggu 5</option>
+            </select>
+        </div>
+
+        <button class="btn btn-clear" onclick="hapusSemuaData()">Hapus Semua Data</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 80px;" class="text-center">No. Urut</th>
+                <th>Nama User</th>
+                <th>Tanggal</th>
+                <th>Waktu Group</th>
+                <th>Temperatur</th>
+                <th>Tempat</th>
+            </tr>
+        </thead>
+        <tbody id="tabelAdminBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    // Fungsi bantuan untuk menghitung minggu ke-berapa dalam sebuah bulan
+    function dapatkanMingguKe(date) {
+        const hari = date.getDate();
+        return Math.ceil(hari / 7);
+    }
+
+    // Nama-nama bulan untuk konversi teks tampilan
+    const namaBulanIndo = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    function muatData() {
+        const tabelAdminBody = document.getElementById('tabelAdminBody');
+        tabelAdminBody.innerHTML = ''; 
+
+        // Ambil data mentah dari localStorage index.html
+        const daftarData = JSON.parse(localStorage.getItem('dataTemperatur')) || [];
+        
+        // Ambil nilai filter aktif
+        const filterTahun = document.getElementById('filterTahun').value;
+        const filterBulan = document.getElementById('filterBulan').value;
+        const filterMinggu = document.getElementById('filterMinggu').value;
+
+        // Set total counter awal global
+        document.getElementById('statTotal').innerText = daftarData.length;
+
+        let jumlahLolosFilter = 0;
+
+        if (daftarData.length === 0) {
+            tabelAdminBody.innerHTML = `<tr><td colspan="6" class="text-center" style="color: #999;">Belum ada data.</td></tr>`;
+            document.getElementById('statFilter').innerText = 0;
+            return;
+        }
+
+        // Proses mapping dan penyaringan data
+        daftarData.forEach((data, index) => {
+            
+            // Karena di index.html kita simpan tanggal yang diformat teks (contoh: "26 Juni 2026")
+            // Kita perlu parsing kembali teks tersebut menjadi objek Date standar agar bisa diolah.
+            // Solusi aman: Kita konversi dari string teks tanggal Indonesia
+            const pecahan = data.tanggal.split(' ');
+            const tglHari = parseInt(pecahan[0]);
+            const tglBulanTeks = pecahan[1];
+            const tglTahun = parseInt(pecahan[2]);
+            const tglBulanAngka = namaBulanIndo.indexOf(tglBulanTeks);
+
+            const objekTanggal = new Date(tglTahun, tglBulanAngka, tglHari);
+            
+            const mingguKe = dapatkanMingguKe(objekTanggal);
+            const tahunData = objekTanggal.getFullYear().toString();
+            const bulanData = objekTanggal.getMonth().toString();
+
+            // Logika Penyaringan (Filter)
+            if (filterTahun !== 'semua' && tahunData !== filterTahun) return;
+            if (filterBulan !== 'semua' && bulanData !== filterBulan) return;
+            if (filterMinggu !== 'semua' && mingguKe.toString() !== filterMinggu) return;
+
+            // Jika lolos filter, naikkan hitungan counter filter
+            jumlahLolosFilter++;
+
+            // Buat baris tabel baru
+            const baris = document.createElement('tr');
+            baris.innerHTML = `
+                <td class="text-center"><strong>${jumlahLolosFilter}</strong></td>
+                <td>${data.nama}</td>
+                <td>${data.tanggal}</td>
+                <td><small style="color:#008CBA;">Bln: ${tglBulanTeks}, Mggu: ${mingguKe}</small></td>
+                <td>${data.temperatur}</td>
+                <td>${data.tempat}</td>
+            `;
+            tabelAdminBody.appendChild(baris);
+        });
+
+        // Update angka di kotak statistik filter terpilih
+        document.getElementById('statFilter').innerText = jumlahLolosFilter;
+
+        if (jumlahLolosFilter === 0) {
+            tabelAdminBody.innerHTML = `<tr><td colspan="6" class="text-center" style="color: #999;">Tidak ada data yang cocok dengan kriteria filter.</td></tr>`;
+        }
+    }
+
+    function hapusSemuaData() {
+        if (confirm("Apakah Anda yakin ingin menghapus seluruh data rekap?")) {
+            localStorage.removeItem('dataTemperatur');
+            muatData();
+        }
+    }
+
+    // Eksekusi otomatis saat halaman admin dibuka
+    window.onload = muatData;
+</script>
+
+</body>
+</html>
